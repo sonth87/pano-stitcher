@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pano Stitcher — Client-Side Cylindrical Panorama</title>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="dot"></span>
+          <h1>Pano Stitcher</h1>
+          <span class="badge">100% Client-Side</span>
+        </div>
+        <div class="top-actions">
+          <span id="meta" class="meta">No panorama yet</span>
+          <div class="export-group" id="exportGroup" hidden>
+            <select id="exportFormat" class="select" aria-label="Export format">
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/webp" selected>WebP</option>
+              <option value="image/png">PNG</option>
+            </select>
+            <button id="downloadBtn" class="btn btn-primary" type="button">Download</button>
+          </div>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>Source Photos</h2>
+              <button id="clearBtn" class="btn-link" type="button" hidden>Clear</button>
+            </div>
+            <label id="dropzone" class="dropzone" for="fileInput">
+              <input id="fileInput" type="file" accept="image/*" multiple hidden />
+              <strong>Drop photos here</strong>
+              <span>or click to pick 2+ overlapping shots</span>
+            </label>
+            <div id="thumbs" class="thumbs"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Stitch Settings</h2>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="fovRange">Lens Horizontal FOV</label>
+                <span id="fovVal" class="val">Auto</span>
+              </div>
+              <label class="toggle">
+                <input id="autoFov" type="checkbox" checked />
+                <span>Auto-estimate FOV (Recommended)</span>
+              </label>
+              <div id="manualFovWrap" hidden>
+                <input id="fovRange" type="range" min="35" max="105" step="1" value="70" />
+                <div class="presets">
+                  <button type="button" class="chip" data-fov="46">1x Portrait</button>
+                  <button type="button" class="chip" data-fov="68">1x Landscape</button>
+                  <button type="button" class="chip" data-fov="70">0.5x Portrait</button>
+                  <button type="button" class="chip" data-fov="92">0.5x Wide</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <div class="field-row">
+                <label for="confidenceRange">Match Confidence</label>
+                <span id="confidenceVal" class="val">0.85</span>
+              </div>
+              <input id="confidenceRange" type="range" min="0.4" max="1.2" step="0.05" value="0.85" />
+            </div>
+
+            <div class="field">
+              <label for="workWidth">Working Resolution</label>
+              <select id="workWidth" class="select full">
+                <option value="900">900 px (Fast)</option>
+                <option value="1200" selected>1200 px (Balanced)</option>
+                <option value="1600">1600 px (High Detail)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="maxWidth">Max Output Width</label>
+              <select id="maxWidth" class="select full">
+                <option value="2800" selected>2800 px (Balanced)</option>
+                <option value="4096">4096 px (4K)</option>
+                <option value="0">Full Resolution</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="blendMode">Blending</label>
+              <select id="blendMode" class="select full">
+                <option value="multiband" selected>Multi-band Laplacian (Best)</option>
+                <option value="feather">Distance Feather (Faster)</option>
+              </select>
+            </div>
+
+            <div class="toggles">
+              <label class="toggle">
+                <input id="autoCrop" type="checkbox" checked />
+                <span>Auto-crop black borders</span>
+              </label>
+              <label class="toggle">
+                <input id="exposureComp" type="checkbox" checked />
+                <span>Balance exposure</span>
+              </label>
+              <label class="toggle">
+                <input id="straighten" type="checkbox" checked />
+                <span>Straighten horizon</span>
+              </label>
+            </div>
+
+            <button id="stitchBtn" class="btn btn-primary full" type="button" disabled>
+              Stitch Panorama
+            </button>
+          </section>
+        </aside>
+
+        <section class="viewport" id="viewport">
+          <div id="emptyState" class="empty">
+            <p class="empty-title">Cylindrical Panorama Stitcher</p>
+            <p class="empty-sub">
+              Runs entirely in your browser — no uploads, no size limits. Drop 2 or more overlapping shots to begin.
+            </p>
+          </div>
+
+          <div id="progressWrap" class="progress-wrap" hidden>
+            <div class="progress-card">
+              <div id="progressStage" class="progress-stage">Preparing...</div>
+              <div class="progress-track">
+                <div id="progressBar" class="progress-bar"></div>
+              </div>
+            </div>
+          </div>
+
+          <div id="errorBanner" class="error-banner" hidden></div>
+
+          <div id="canvasStage" class="canvas-stage" hidden>
+            <canvas id="resultCanvas" hidden></canvas>
+            <canvas id="sphereCanvas"></canvas>
+            <div class="view-toggle" role="tablist" aria-label="View mode">
+              <button id="viewSphereBtn" type="button" class="view-tab active">3D Sphere</button>
+              <button id="viewFlatBtn" type="button" class="view-tab">2D Flat</button>
+            </div>
+            <div class="zoom-controls">
+              <button id="zoomOutBtn" type="button" class="btn-icon" title="Zoom out">−</button>
+              <span id="zoomLabel" class="zoom-label">72°</span>
+              <button id="zoomInBtn" type="button" class="btn-icon" title="Zoom in">+</button>
+              <button id="zoomResetBtn" type="button" class="btn-icon" title="Reset view">Reset</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
